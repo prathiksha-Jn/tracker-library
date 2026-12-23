@@ -1,11 +1,14 @@
+
 from flask import Flask, request, redirect, render_template_string
 
 app = Flask(__name__)
 books = []
 
+
 @app.route("/", methods=["GET", "POST"])
 def home():
 
+    # Add new book
     if request.method == "POST":
         title = request.form.get("title", "").strip()
         author = request.form.get("author", "").strip()
@@ -20,14 +23,16 @@ def home():
 
         return redirect("/")
 
+    # Search book
     search = request.args.get("search", "").strip()
-
     filtered_books = []
 
     for book in books:
         if search.lower() in book["title"].lower():
             filtered_books.append(book)
-        total = len(books)
+
+    # Book count dashboard
+    total = len(books)
     available = 0
     issued = 0
 
@@ -36,12 +41,16 @@ def home():
             available += 1
         else:
             issued += 1
+
+    # Website design
     return render_template_string("""
     <!DOCTYPE html>
     <html>
     <head>
         <title>Library Book Tracker</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <meta name="viewport"
+              content="width=device-width, initial-scale=1">
 
         <style>
             * {
@@ -72,6 +81,39 @@ def home():
                 width: 90%;
                 max-width: 1000px;
                 margin: 30px auto;
+            }
+
+            .dashboard {
+                display: flex;
+                gap: 15px;
+                margin-bottom: 25px;
+                flex-wrap: wrap;
+            }
+
+            .count-card {
+                flex: 1;
+                min-width: 150px;
+                padding: 25px;
+                color: white;
+                border-radius: 15px;
+                box-shadow: 0 5px 15px #00000015;
+            }
+
+            .count-card h1 {
+                margin: 12px 0 0;
+                font-size: 38px;
+            }
+
+            .total-card {
+                background: #4f46e5;
+            }
+
+            .available-card {
+                background: #059669;
+            }
+
+            .issued-card {
+                background: #ea580c;
             }
 
             .card {
@@ -180,118 +222,161 @@ def home():
         </header>
 
         <div class="container">
-        <div style="display:flex; gap:15px; margin-bottom:25px; flex-wrap:wrap;">
 
-    <div style="flex:1; background:#4f46e5; color:white;
-                padding:20px; border-radius:15px;">
-        Total Books
-        <h1>{{ total }}</h1>
-    </div>
+            <!-- Dashboard -->
 
-    <div style="flex:1; background:#059669; color:white;
-                padding:20px; border-radius:15px;">
-        Available Books
-        <h1>{{ available }}</h1>
-    </div>
+            <div class="dashboard">
 
-    <div style="flex:1; background:#ea580c; color:white;
-                padding:20px; border-radius:15px;">
-        Issued Books
-        <h1>{{ issued }}</h1>
-    </div>
+                <div class="count-card total-card">
+                    📚 Total Books
+                    <h1>{{ total }}</h1>
+                </div>
 
-</div>
+                <div class="count-card available-card">
+                    ✅ Available Books
+                    <h1>{{ available }}</h1>
+                </div>
+
+                <div class="count-card issued-card">
+                    📖 Issued Books
+                    <h1>{{ issued }}</h1>
+                </div>
+
+            </div>
+
+            <!-- Add Book -->
+
             <div class="card">
+
                 <h2>➕ Add New Book</h2>
 
-                <form method="POST">
+                <form method="POST" action="/">
+
                     <input name="title"
-                           placeholder="Book Title" required>
+                           placeholder="Book Title"
+                           required>
 
                     <input name="author"
-                           placeholder="Author Name" required>
+                           placeholder="Author Name"
+                           required>
 
-                    <button type="submit">Add Book</button>
+                    <button type="submit">
+                        Add Book
+                    </button>
+
                 </form>
+
             </div>
+
+            <!-- Search and Display Books -->
 
             <div class="card">
 
                 <h2>📖 Library Collection</h2>
 
-                <form method="GET">
+                <form method="GET" action="/">
+
                     <input name="search"
                            placeholder="Search Book"
                            value="{{ search }}">
 
-                    <button type="submit">Search</button>
+                    <button type="submit">
+                        Search
+                    </button>
 
-                    <a href="/" class="show-all">Show All</a>
+                    <a href="/" class="show-all">
+                        Show All
+                    </a>
+
                 </form>
 
                 <div class="table-wrapper">
-                <table>
-                    <tr>
-                        <th>ID</th>
-                        <th>Title</th>
-                        <th>Author</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
 
-                    {% for book in books %}
+                    <table>
 
-                    <tr>
-                        <td>{{ book.id }}</td>
-                        <td>{{ book.title }}</td>
-                        <td>{{ book.author }}</td>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title</th>
+                            <th>Author</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
 
-                        <td>
-                            {% if book.status == "Available" %}
-                                <span class="available">Available</span>
-                            {% else %}
-                                <span class="issued">Issued</span>
-                            {% endif %}
-                        </td>
+                        {% for book in books %}
 
-                        <td>
-                            {% if book.status == "Available" %}
+                        <tr>
 
-                            <form method="POST"
-                                  action="/issue/{{ book.id }}">
+                            <td>{{ book.id }}</td>
 
-                                <button class="issue-btn">
-                                    Issue
-                                </button>
-                            </form>
+                            <td>{{ book.title }}</td>
 
-                            {% else %}
+                            <td>{{ book.author }}</td>
 
-                            <form method="POST"
-                                  action="/return/{{ book.id }}">
+                            <td>
 
-                                <button class="return-btn">
-                                    Return
-                                </button>
-                            </form>
+                                {% if book.status == "Available" %}
 
-                            {% endif %}
-                        </td>
-                    </tr>
+                                <span class="available">
+                                    Available
+                                </span>
 
-                    {% else %}
+                                {% else %}
 
-                    <tr>
-                        <td colspan="5" style="text-align:center;">
-                            No books found
-                        </td>
-                    </tr>
+                                <span class="issued">
+                                    Issued
+                                </span>
 
-                    {% endfor %}
+                                {% endif %}
 
-                </table>
+                            </td>
+
+                            <td>
+
+                                {% if book.status == "Available" %}
+
+                                <form method="POST"
+                                      action="/issue/{{ book.id }}">
+
+                                    <button class="issue-btn">
+                                        Issue
+                                    </button>
+
+                                </form>
+
+                                {% else %}
+
+                                <form method="POST"
+                                      action="/return/{{ book.id }}">
+
+                                    <button class="return-btn">
+                                        Return
+                                    </button>
+
+                                </form>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% else %}
+
+                        <tr>
+                            <td colspan="5"
+                                style="text-align:center;">
+                                No books found
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </table>
+
                 </div>
+
             </div>
+
         </div>
 
         <footer>
@@ -301,12 +386,15 @@ def home():
     </body>
     </html>
 
-    """, books=filtered_books,
-     search=search,
-     total=total,
-     available=available,
-     issued=issued)
+    """,
+    books=filtered_books,
+    search=search,
+    total=total,
+    available=available,
+    issued=issued)
 
+
+# Issue book
 
 @app.route("/issue/<int:id>", methods=["POST"])
 def issue(id):
@@ -319,6 +407,8 @@ def issue(id):
     return redirect("/")
 
 
+# Return book
+
 @app.route("/return/<int:id>", methods=["POST"])
 def return_book(id):
 
@@ -329,6 +419,8 @@ def return_book(id):
 
     return redirect("/")
 
+
+# Run application
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
