@@ -27,7 +27,15 @@ def home():
     for book in books:
         if search.lower() in book["title"].lower():
             filtered_books.append(book)
+        total = len(books)
+    available = 0
+    issued = 0
 
+    for book in books:
+        if book["status"] == "Available":
+            available += 1
+        else:
+            issued += 1
     return render_template_string("""
     <!DOCTYPE html>
     <html>
@@ -172,7 +180,27 @@ def home():
         </header>
 
         <div class="container">
+        <div style="display:flex; gap:15px; margin-bottom:25px; flex-wrap:wrap;">
 
+    <div style="flex:1; background:#4f46e5; color:white;
+                padding:20px; border-radius:15px;">
+        Total Books
+        <h1>{{ total }}</h1>
+    </div>
+
+    <div style="flex:1; background:#059669; color:white;
+                padding:20px; border-radius:15px;">
+        Available Books
+        <h1>{{ available }}</h1>
+    </div>
+
+    <div style="flex:1; background:#ea580c; color:white;
+                padding:20px; border-radius:15px;">
+        Issued Books
+        <h1>{{ issued }}</h1>
+    </div>
+
+</div>
             <div class="card">
                 <h2>➕ Add New Book</h2>
 
@@ -273,7 +301,11 @@ def home():
     </body>
     </html>
 
-    """, books=filtered_books, search=search)
+    """, books=filtered_books,
+     search=search,
+     total=total,
+     available=available,
+     issued=issued)
 
 
 @app.route("/issue/<int:id>", methods=["POST"])
