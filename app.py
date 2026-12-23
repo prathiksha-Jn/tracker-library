@@ -1,14 +1,12 @@
 from flask import Flask, request, redirect, render_template_string
 
 app = Flask(__name__)
-
 books = []
 
 @app.route("/", methods=["GET", "POST"])
 def home():
 
     if request.method == "POST":
-
         title = request.form.get("title", "").strip()
         author = request.form.get("author", "").strip()
 
@@ -22,64 +20,260 @@ def home():
 
         return redirect("/")
 
+    search = request.args.get("search", "").strip()
+
+    filtered_books = []
+
+    for book in books:
+        if search.lower() in book["title"].lower():
+            filtered_books.append(book)
+
     return render_template_string("""
+    <!DOCTYPE html>
     <html>
     <head>
         <title>Library Book Tracker</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: Arial, sans-serif;
+                background: linear-gradient(135deg, #e0e7ff, #fce7f3);
+                margin: 0;
+                min-height: 100vh;
+                color: #1e293b;
+            }
+
+            header {
+                background: linear-gradient(120deg, #4338ca, #9333ea);
+                color: white;
+                text-align: center;
+                padding: 35px 20px;
+            }
+
+            header h1 {
+                margin: 0;
+                font-size: 34px;
+            }
+
+            .container {
+                width: 90%;
+                max-width: 1000px;
+                margin: 30px auto;
+            }
+
+            .card {
+                background: white;
+                padding: 25px;
+                margin-bottom: 25px;
+                border-radius: 15px;
+                box-shadow: 0 5px 20px #00000015;
+            }
+
+            h2 {
+                color: #4338ca;
+                margin-top: 0;
+            }
+
+            input {
+                padding: 12px;
+                border: 1px solid #cbd5e1;
+                border-radius: 8px;
+                margin: 5px;
+                font-size: 15px;
+                max-width: 100%;
+            }
+
+            input:focus {
+                outline: 2px solid #818cf8;
+            }
+
+            button, .show-all {
+                background: #4f46e5;
+                color: white;
+                border: none;
+                padding: 12px 20px;
+                border-radius: 8px;
+                cursor: pointer;
+                text-decoration: none;
+                display: inline-block;
+                margin: 4px;
+            }
+
+            button:hover, .show-all:hover {
+                opacity: 0.85;
+            }
+
+            .table-wrapper {
+                overflow-x: auto;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 20px;
+            }
+
+            th {
+                background: #4338ca;
+                color: white;
+                padding: 15px;
+                text-align: left;
+            }
+
+            td {
+                padding: 15px;
+                border-bottom: 1px solid #e2e8f0;
+            }
+
+            tr:nth-child(even) {
+                background: #f5f3ff;
+            }
+
+            .available {
+                background: #dcfce7;
+                color: #166534;
+                padding: 7px 12px;
+                border-radius: 20px;
+            }
+
+            .issued {
+                background: #ffedd5;
+                color: #9a3412;
+                padding: 7px 12px;
+                border-radius: 20px;
+            }
+
+            .issue-btn {
+                background: #059669;
+            }
+
+            .return-btn {
+                background: #ea580c;
+            }
+
+            footer {
+                text-align: center;
+                padding: 20px;
+                color: #64748b;
+            }
+        </style>
     </head>
 
-    <body style="font-family:Arial; margin:40px">
+    <body>
 
-        <h1>Library Book Tracker</h1>
+        <header>
+            <h1>📚 Library Book Tracker</h1>
+            <p>Manage your library in one place</p>
+        </header>
 
-        <form method="POST">
-            <input name="title"
-                   placeholder="Book Title" required>
+        <div class="container">
 
-            <input name="author"
-                   placeholder="Author Name" required>
+            <div class="card">
+                <h2>➕ Add New Book</h2>
 
-            <button type="submit">Add Book</button>
-        </form>
+                <form method="POST">
+                    <input name="title"
+                           placeholder="Book Title" required>
 
-        <h2>Library Books</h2>
+                    <input name="author"
+                           placeholder="Author Name" required>
 
-        <table border="1" cellpadding="10">
+                    <button type="submit">Add Book</button>
+                </form>
+            </div>
 
-            <tr>
-                <th>ID</th>
-                <th>Title</th>
-                <th>Author</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
+            <div class="card">
 
-            {% for book in books %}
-            <tr>
-                <td>{{ book.id }}</td>
-                <td>{{ book.title }}</td>
-                <td>{{ book.author }}</td>
-                <td>{{ book.status }}</td>
-                <td>
-                    {% if book.status == "Available" %}
-                    <form method="POST"
-                          action="/issue/{{ book.id }}">
-                        <button>Issue</button>
-                    </form>
+                <h2>📖 Library Collection</h2>
+
+                <form method="GET">
+                    <input name="search"
+                           placeholder="Search Book"
+                           value="{{ search }}">
+
+                    <button type="submit">Search</button>
+
+                    <a href="/" class="show-all">Show All</a>
+                </form>
+
+                <div class="table-wrapper">
+                <table>
+                    <tr>
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+
+                    {% for book in books %}
+
+                    <tr>
+                        <td>{{ book.id }}</td>
+                        <td>{{ book.title }}</td>
+                        <td>{{ book.author }}</td>
+
+                        <td>
+                            {% if book.status == "Available" %}
+                                <span class="available">Available</span>
+                            {% else %}
+                                <span class="issued">Issued</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if book.status == "Available" %}
+
+                            <form method="POST"
+                                  action="/issue/{{ book.id }}">
+
+                                <button class="issue-btn">
+                                    Issue
+                                </button>
+                            </form>
+
+                            {% else %}
+
+                            <form method="POST"
+                                  action="/return/{{ book.id }}">
+
+                                <button class="return-btn">
+                                    Return
+                                </button>
+                            </form>
+
+                            {% endif %}
+                        </td>
+                    </tr>
+
                     {% else %}
-                    <form method="POST"
-                          action="/return/{{ book.id }}">
-                        <button>Return</button>
-                    </form>
-                    {% endif %}
-                </td>
-            </tr>
-            {% endfor %}
 
-        </table>
+                    <tr>
+                        <td colspan="5" style="text-align:center;">
+                            No books found
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </table>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            Library Management System | Flask & Docker
+        </footer>
+
     </body>
     </html>
-    """, books=books)
+
+    """, books=filtered_books, search=search)
 
 
 @app.route("/issue/<int:id>", methods=["POST"])
